@@ -21,7 +21,7 @@
 > Hola Claude. Estamos continuando el proyecto "Asamblea y PictoVoz", que empezamos en otra sesión.
 > Lee primero `CLAUDE.md`, `docs/GUIA_CONTINUAR.md` (entera: tiene mi prompt original, mis respuestas y las preguntas pendientes) y `docs/BITACORA.md`. Revisa también la demo `docs/referencia/Asamblea_y_PictoVoz_demo.html`.
 > Todas las preguntas ya están respondidas (apartado 5 de la guía). Si surge alguna duda nueva, pregúntame antes de suponer nada.
-> Después propón la arquitectura y el plan de desarrollo, y ve implementándolo por fases. Compila y prueba con el Android SDK de este PC (gradle, emulador o tablet por adb).
+> La arquitectura y el plan ya están en `docs/ARQUITECTURA.md`: síguelos e implementa por fases, enseñándome el resultado al acabar cada una. Compila y prueba con el Android SDK de este PC (gradle, emulador o tablet por adb).
 > Documenta cada paso en `docs/BITACORA.md`, mantén actualizado el `README.md` y, al terminar cada fase, haz commit y push a la rama `claude/determined-cerf-wo4qjv`.
 
 ## 3. Cómo trabajar con dos PCs (instituto y casa)
@@ -200,7 +200,7 @@ D) ACCESIBILIDAD (botón siempre visible, ajustes por alumno)
 
 ## 6. Siguiente paso
 
-1. Proponer la **arquitectura** y el **plan por fases** (en `docs/ARQUITECTURA.md`) y pedir el visto bueno.
+1. ✅ Arquitectura y plan escritos en `docs/ARQUITECTURA.md`, con las decisiones extra A-G. **Léelo antes de programar.**
 2. Fases:
    1. Base del proyecto, datos (Room), seguridad y voz.
    2. Login y perfiles.

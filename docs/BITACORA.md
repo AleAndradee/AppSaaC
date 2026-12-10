@@ -45,3 +45,30 @@ Registro cronológico de lo que se hace, lo que se decide y lo que queda pendien
 
 **Pendiente**
 - Documento de arquitectura y plan (`docs/ARQUITECTURA.md`) para su visto bueno. Después, la Fase 1 en el PC local con Android Studio.
+
+---
+
+## 2026-12-10 · Sesión 1 (continuación 2): arquitectura
+
+**Hecho**
+- Escrito `docs/ARQUITECTURA.md`, con:
+  - tecnologías;
+  - estructura de carpetas;
+  - modelo de datos de Room;
+  - pantallas y navegación;
+  - voz, accesibilidad, seguridad y pictogramas;
+  - plan en 7 fases y pruebas.
+- Han surgido 7 puntos nuevos (A-G). Todos respondidos por la usuaria.
+
+**Decisiones**
+- Paquete `es.pictovoz.app`.
+- Base de datos entera cifrada con SQLCipher.
+- Voz instalada por alumno.
+- Sílabas automáticas que la cuidadora puede corregir.
+- Distribución por APK.
+- Quiosco con "fijar pantalla" normal.
+- Pictogramas de los paquetes ARASAAC elegidos a mano.
+
+**Pendiente**
+- Visto bueno de la usuaria a `ARQUITECTURA.md`.
+- Fase 1 (base del proyecto), en el PC local con Android Studio.
