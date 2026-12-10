@@ -26,3 +26,22 @@ Registro cronológico de lo que se hace, lo que se decide y lo que queda pendien
 **Pendiente**
 - Respuestas a las preguntas de la 8 a la 34 (ver `GUIA_CONTINUAR.md`).
 - Después: documento de arquitectura y plan, y la Fase 1.
+
+---
+
+## 2026-12-10 · Sesión 1 (continuación)
+
+**Hecho**
+- Con acceso a GitHub concedido, se subió la rama `claude/determined-cerf-wo4qjv`.
+- La usuaria respondió las preguntas de la 8 a la 34. Todas están recogidas en `GUIA_CONTINUAR.md`, apartado 5.
+
+**Decisiones destacadas**
+- La cuidadora puede editar palabras del día, pictoagenda, normas y emociones.
+- Pictogramas: dibujos propios + descarga de la API de ARASAAC (el proyecto es no comercial).
+- La voz natural (Gemini, ElevenLabs...) se decide al final. Mientras tanto, TextToSpeech a 0,85, con una velocidad por alumno.
+- Control por voz con escucha continua en los perfiles que lo tengan activado. Compatible con TalkBack e interruptores.
+- Seguridad: PIN con hash, bloqueo solo para la cuidadora (30 s tras 5 fallos), recuperación con pregunta secreta y datos solo en la tablet.
+- Se trabaja por fases, enseñando el resultado al acabar cada una.
+
+**Pendiente**
+- Documento de arquitectura y plan (`docs/ARQUITECTURA.md`) para su visto bueno. Después, la Fase 1 en el PC local con Android Studio.

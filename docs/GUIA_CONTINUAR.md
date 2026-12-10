@@ -20,7 +20,7 @@
 
 > Hola Claude. Estamos continuando el proyecto "Asamblea y PictoVoz", que empezamos en otra sesión.
 > Lee primero `CLAUDE.md`, `docs/GUIA_CONTINUAR.md` (entera: tiene mi prompt original, mis respuestas y las preguntas pendientes) y `docs/BITACORA.md`. Revisa también la demo `docs/referencia/Asamblea_y_PictoVoz_demo.html`.
-> No supongas nada: hazme las preguntas que sigan pendientes (de la 8 a la 34) y espera mis respuestas antes de programar.
+> Todas las preguntas ya están respondidas (apartado 5 de la guía). Si surge alguna duda nueva, pregúntame antes de suponer nada.
 > Después propón la arquitectura y el plan de desarrollo, y ve implementándolo por fases. Compila y prueba con el Android SDK de este PC (gradle, emulador o tablet por adb).
 > Documenta cada paso en `docs/BITACORA.md`, mantén actualizado el `README.md` y, al terminar cada fase, haz commit y push a la rama `claude/determined-cerf-wo4qjv`.
 
@@ -159,81 +159,57 @@ D) ACCESIBILIDAD (botón siempre visible, ajustes por alumno)
 
 ---
 
-## 5. Respuestas ya dadas (1-7)
+## 5. Respuestas de la usuaria (TODAS respondidas)
 
-| # | Pregunta | Respuesta |
-|---|----------|-----------|
-| 1 | Estado del repo | Estaba vacío. Se empieza desde cero y la demo queda guardada en `docs/referencia/`. |
-| 2 | Dispositivos | Todo tipo de tablets y dispositivos con **Android 8.0 (API 26) o superior**. |
-| 3 | Interfaz | **Jetpack Compose**. |
+| # | Tema | Decisión |
+|---|------|----------|
+| 1 | Estado del repo | Estaba vacío. Se empieza desde cero; la demo está en `docs/referencia/`. |
+| 2 | Dispositivos | Todo tipo de tablets y móviles con **Android 8.0 (API 26) o superior**. |
+| 3 | Interfaz | **Kotlin + Jetpack Compose**. |
 | 4 | Orientación | **Solo horizontal**. |
-| 5 | Pruebas | Claude debe ir compilando y probando con Android Studio / SDK. En la nube no se pudo (`dl.google.com` bloqueado), así que se hará en el PC local. |
-| 6 | Tablets | **Compartidas por varios alumnos**: el centro da el material. Si es posible, la app se **donará a las familias** de los niños. |
-| 7 | Estado de la Asamblea | Como en la propuesta: **común a la tablet**, con **reinicio automático cada día**, y la **emoción por alumno**. |
+| 5 | Pruebas | Claude compila y prueba con el Android SDK del PC local (en la nube no se puede). |
+| 6 | Tablets | **Compartidas por varios alumnos**. Si es posible, la app se **donará a las familias**. |
+| 7 | Estado de la Asamblea | **Común a la tablet**, con **reinicio automático cada día**. La **emoción es por alumno**. |
+| 8 | Calendario | Empieza **vacío**: el niño elige la fecha. La cuidadora tiene un botón **"Poner fecha de hoy"**. |
+| 9 | Pasamos lista | **Lista de nombres separada** de los perfiles, como en la demo. |
+| 10 | Colores de la lista | Confirmado: **colegio = naranja**, **casa = verde**. |
+| 11 | Contenido editable | La cuidadora puede editar **palabras del día, pictoagenda, normas** (y si van en BIEN o MAL) y **emociones**. |
+| 12 | Modo quiosco | **Sí, como opción de la cuidadora**. Para salir de la app hace falta su PIN. |
+| 13 | Pictogramas | **Dibujos propios** de serie (los de la demo pasados a vectores) **+ descarga de ARASAAC** con WiFi. El proyecto es **NO comercial**, así que la licencia CC BY-NC-SA es compatible. Hay que citar la autoría: "Pictogramas: Sergio Palao. Origen: ARASAAC (https://arasaac.org). Licencia: CC BY-NC-SA. Propiedad: Gobierno de Aragón". |
+| 14 | Paquetes WiFi | Se descargan de la **API pública de ARASAAC**. |
+| 15 | Fotos reales | **Cámara y galería**. |
+| 16 | Audios MP3 / voz natural | **Se deja para el final.** Han probado Gemini para generar voz, pero aún no está decidido. Mientras tanto se usa **TextToSpeech de Android a 0,85**, y la app permite subir MP3. |
+| 17 | MP3 para frases | **Sí**: pictogramas **y** frases de la app. Si no hay MP3, se usa la voz de Android. |
+| 18 | Frase rápida "agua" | El botón se llama "Yo quiero agua" pero **dice "Yo quiero beber agua"**. |
+| 19 | Velocidad de la voz | **Una por alumno**, empezando en 0,85 (rango 0,6–1,1). |
+| 20 | Control por voz sin manos | **Escucha continua** mientras la app está abierta, solo en los perfiles con "Control por voz" activado. |
+| 21 | Voz sin conexión | **Guía en el README** para descargar el paquete de español de Android. La app avisa si falta. |
+| 22 | Interruptores | Compatible con **"Accesible con interruptores" y TalkBack de Android**, sin barrido propio. |
+| 23 | TalkBack | **Puede haber alumnos ciegos**: la app debe funcionar con TalkBack, sin que hablen a la vez la app y TalkBack. |
+| 24 | Borde rojo en Normas | Se queda **hasta el siguiente toque**. |
+| 25 | PIN cifrado | Se guarda con **hash (PBKDF2 + sal)**. La cuidadora **no puede ver** el PIN de un alumno, solo cambiarlo. |
+| 26 | Bloqueo | **Solo el PIN de cuidadora: 30 s tras 5 fallos.** A los niños nunca se les bloquea. |
+| 27 | Copias de seguridad | **Datos solo en la tablet.** Se desactiva la copia de Android/Google Drive y no hay exportación. |
+| 28 | PIN de cuidadora olvidado | **Pregunta secreta** configurada por la cuidadora. La respuesta se guarda también con hash. |
+| 29 | Tipografía | **Andika** (licencia OFL), incluida en la app. |
+| 30 | Avatar | **Color + dibujo**, sin foto del niño. |
+| 31 | Reto del README | Lo propone Claude. |
+| 32 | Bitácora | `docs/BITACORA.md`. |
+| 33 | Git | Rama **`claude/determined-cerf-wo4qjv`** en los dos PCs, con commits por módulo y sin pull request salvo que se pida. |
+| 34 | Ritmo | **Enseñar el resultado al acabar cada fase** y esperar el visto bueno antes de seguir. |
 
-## 6. Preguntas pendientes (8-34)
+## 6. Siguiente paso
 
-En cada una va la propuesta de Claude entre paréntesis.
-
-**Uso en el aula**
-8. Calendario: ¿empieza con la fecha real o el niño la elige desde cero como ejercicio? *(Propuesta: vacía, con un botón de cuidadora "poner fecha de hoy".)*
-9. "Pasamos lista": ¿lista de nombres separada de los perfiles, como en la demo, o sacada de los perfiles? *(Propuesta: separada.)*
-10. Confirmar colores: colegio = naranja, casa = verde.
-11. ¿Son editables por la cuidadora las palabras del día, la pictoagenda, las normas y las emociones? *(Propuesta: palabras y pictoagenda editables; normas y emociones fijas.)*
-12. ¿Modo quiosco (fijar pantalla) para que el niño no salga de la app? *(Propuesta: sí, como opción de la cuidadora.)*
-
-**Pictogramas**
-13. ¿Pictogramas oficiales de ARASAAC (licencia CC BY-NC-SA, solo uso no comercial)?
-    - a) Incluir los PNG oficiales en la app.
-    - b) Pasar a Android los dibujos de la demo.
-    - c) Usar b) como base y que la cuidadora descargue más de la API de ARASAAC con WiFi.
-
-    ¿El proyecto es no comercial? *(Propuesta: c.)*
-14. ¿De dónde se descargan los paquetes por WiFi? *(Propuesta: de la API de ARASAAC.)*
-15. Fotos reales: ¿cámara, galería o las dos? *(Propuesta: las dos.)*
-
-**Voz**
-16. ¿Hay MP3 grabados con voz humana? ¿Se prepara un script para ElevenLabs? Necesitaría una clave de API vuestra. *(Propuesta: script + estructura; de momento, voz de Android.)*
-17. ¿MP3 también para frases y pantallas de la Asamblea? *(Propuesta: sí, buscando cada audio por texto clave.)*
-18. Frase rápida: ¿debe decir "Yo quiero agua" o "Yo quiero beber agua"? La demo dice la segunda.
-19. Velocidad de la voz: ¿una para toda la tablet o una por alumno? *(Propuesta: por alumno, empezando en 0,85.)*
-
-**Accesibilidad**
-20. Control por voz sin brazos:
-    - a) Escucha continua.
-    - b) Palabra de activación.
-    - c) Pulsador Bluetooth.
-
-    *(Propuesta: a, solo en los perfiles que lo tengan activado.)*
-21. Reconocimiento sin conexión: ¿la cuidadora descarga el paquete de español de Android, con una guía en el README?
-22. ¿Compatibilidad con "Accesible con interruptores" de Android o con pulsadores? *(Propuesta: que la app funcione bien con TalkBack e interruptores, sin un sistema propio.)*
-23. ¿Hay alumnos ciegos que usen TalkBack? Habría que evitar que la app y TalkBack hablen a la vez.
-24. Normas, cuando el niño falla: ¿el borde rojo se queda hasta el siguiente toque o desaparece a los 2,5 s?
-
-**Seguridad y RGPD**
-25. Los PIN se guardan como hash (PBKDF2): la cuidadora no podrá ver el PIN de un alumno, solo cambiarlo. ¿De acuerdo?
-26. ¿Bloqueo tras varios fallos? *(Propuesta: 30 s tras 5 fallos, solo en el PIN de cuidadora.)*
-27. ¿Exportar e importar copia cifrada? ¿Desactivar la copia de Android en Google Drive? *(Propuesta: desactivar la copia de Google y no exportar por ahora.)*
-28. PIN de cuidadora olvidado: ¿cómo se recupera? *(Propuesta: no se puede; hay que reinstalar.)*
-
-**Diseño**
-29. ¿Tipografía Andika (licencia OFL)? *(Propuesta: sí.)*
-30. Avatar: ¿color + dibujo, o también foto del niño? *(Propuesta: sin foto, por privacidad.)*
-
-**Entrega**
-31. Reto de prueba del README: ¿alguno concreto o lo propone Claude?
-32. ¿Te vale el nombre `docs/BITACORA.md`? *(Se está usando ya.)*
-33. Git: commits por módulo en la rama `claude/determined-cerf-wo4qjv`, sin pull request salvo que se pida. ¿Correcto?
-34. Plan por fases:
-    1. Base del proyecto, datos, Room, seguridad y voz.
-    2. Login y perfiles.
-    3. Comunicador.
-    4. Asamblea.
-    5. Panel de cuidadora.
-    6. Accesibilidad y control por voz.
-    7. Paquetes, tests y documentación.
-
-    ¿Enseñar el resultado al terminar cada fase o hacerlo todo de seguido?
+1. Proponer la **arquitectura** y el **plan por fases** (en `docs/ARQUITECTURA.md`) y pedir el visto bueno.
+2. Fases:
+   1. Base del proyecto, datos (Room), seguridad y voz.
+   2. Login y perfiles.
+   3. Comunicador.
+   4. Asamblea.
+   5. Panel de cuidadora.
+   6. Accesibilidad y control por voz.
+   7. Paquetes ARASAAC, tests, README y reto de prueba.
+3. Al final: decidir la voz natural (Gemini, ElevenLabs o grabaciones).
 
 ## 7. Notas técnicas de la sesión 1
 
