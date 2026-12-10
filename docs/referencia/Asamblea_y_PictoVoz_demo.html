@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Asamblea y PictoVoz</title>
+<meta name="claude:search" content="Demo de una app educativa para tablet con asamblea de aula y comunicador por pictogramas. El alumno entra con su perfil y contraseña, construye frases como Yo quiero agua tocando pictogramas de colores Fitzgerald y la app las dice en voz alta. Incluye calendario, tiempo, estaciones, normas, pictoagenda, lista de clase, emociones y un panel de cuidadora. Parecido a un comunicador CAA o tablero de pictogramas.">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: claro, tranquilo, infantil sin ruido. IDEA: el tablero plastificado de aula con fichas de velcro.
+   PICTURE: los propios pictogramas dibujados. COLOUR and TYPE: blanco + colores Fitzgerald; Andika.
+   LAYOUT: cabecera fija, contenido en rejilla grande y táctil. */
+:root{color-scheme:light;--bg:#f3f5fa;--ink:#1d2433;--soft:#5b6478;--line:#d5dae6;--brand:#2f6fdb;
+--per:#e6b800;--ver:#2e9e4f;--sus:#ef7d1a;--adj:#2f6fdb;--soc:#e0344f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Andika,"Trebuchet MS",sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px}
+:focus-visible{outline:4px solid #ffb300;outline-offset:2px}
+.pic{width:100%;height:100%;display:block}.pic *{stroke:#1d1d1d;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ===================== ACCESO ===================== -->
+<style>
+#login{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px;gap:20px}
+#login h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0;text-align:center}
+#login p{margin:0;color:var(--soft);text-align:center}
+.prof-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;width:min(900px,100%)}
+.prof{background:#fff;border:4px solid var(--line);border-radius:20px;padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.prof .av{width:84px;height:84px}
+.prof b{font-size:20px}
+.chip{font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;background:#eef1f7;color:var(--soft)}
+.prof.cg{border-color:#1d2433;background:#1d2433;color:#fff}.prof.cg .chip{background:#394357;color:#fff}
+.demo{font-size:14px;background:#fff8dc;border:2px dashed #e6b800;border-radius:12px;padding:8px 14px}
+</style>
+<section id="login">
+  <h1>¡Hola! ¿Quién eres?</h1>
+  <p>Toca tu foto para entrar con tu contraseña</p>
+  <div class="prof-grid" id="prof-grid"></div>
+  <div class="demo">Demo: cuidadora <b>1234</b> · Leo <b>1111</b> · Lucía <b>2222</b> · Marcos <b>3333</b> · Sara <b>4444</b></div>
+</section>
+
+<!-- ===================== APP ===================== -->
+<style>
+#app{min-height:100vh;display:flex;flex-direction:column}
+.top{background:#fff;border-bottom:3px solid var(--line);padding:8px max(2vw,10px);display:flex;flex-wrap:wrap;align-items:center;gap:8px;position:sticky;top:0;z-index:20}
+.who{display:flex;align-items:center;gap:8px;margin-right:auto}
+.who .av{width:44px;height:44px}
+.who b{font-size:18px}
+.nav{display:flex;flex-wrap:wrap;gap:6px}
+.nb{padding:6px 14px;border-radius:14px;background:#eef1f7;font-weight:700}
+.nb.on{background:var(--brand);color:#fff}
+.nb.cg{background:#1d2433;color:#fff}
+.tool{display:flex;gap:6px}
+.tb{padding:6px 12px;border-radius:14px;border:2px solid var(--line);background:#fff;font-weight:700}
+main{flex:1;padding:16px max(2vw,10px) 90px;max-width:1240px;width:100%;margin:0 auto}
+h2{font-size:clamp(26px,4vw,34px);line-height:1.1;margin:4px 0 12px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}
+.btn{padding:10px 18px;border-radius:16px;font-weight:700;background:var(--brand);color:#fff}
+.btn.g{background:var(--ver)}.btn.r{background:var(--soc)}.btn.y{background:#ffc93c;color:#1d2433}.btn.l{background:#fff;color:var(--ink);border:2px solid var(--line)}
+.card{background:#fff;border:4px solid var(--line);border-radius:18px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-weight:700}
+.card .im{width:88px;height:88px}
+.card.sel{border-color:#ffb300;background:#fff8dc}
+.panel{background:#fff;border-radius:22px;border:3px solid var(--line);padding:16px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+#caption{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#1d2433;color:#fff;padding:10px 22px;border-radius:99px;font-weight:700;font-size:20px;z-index:60;max-width:92vw;text-align:center}
+body.subs #caption{font-size:30px;bottom:24px;background:#000;border:3px solid #ffd600}
+/* Alto contraste / baja visión */
+body.hc{--bg:#000;--ink:#fff;--soft:#ffe95c;--line:#ffd600}
+body.hc .top,body.hc .panel,body.hc .card,body.hc .prof,body.hc .tb,body.hc .slot{background:#000;color:#fff}
+body.hc .nb{background:#222;color:#fff}body.hc .nb.on{background:#ffd600;color:#000}
+body.hc .card .im,body.hc .fz .im{background:#fff;border-radius:12px}
+body.big{font-size:21px}body.big .card .im{width:120px;height:120px}body.big .grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+</style>
+<div id="app" class="hidden">
+  <header class="top">
+    <div class="who"><div class="av" id="who-av"></div><div><b id="who-name"></b><div class="chip" id="who-cond"></div></div></div>
+    <nav class="nav">
+      <button class="nb on" id="nb-asamblea" onclick="go('asamblea')">Asamblea</button>
+      <button class="nb" id="nb-comunicador" onclick="go('comunicador')">Comunicador</button>
+      <button class="nb cg hidden" id="nb-cuidadora" onclick="go('cuidadora')">Panel cuidadora</button>
+    </nav>
+    <div class="tool">
+      <button class="tb" onclick="openModal('acc')">Accesibilidad</button>
+      <button class="tb" onclick="voiceControl()">Hablar</button>
+      <button class="tb" onclick="logout()">Salir</button>
+    </div>
+  </header>
+  <main id="view"></main>
+</div>
+<div id="caption" class="hidden"></div>
+
+<!-- ===================== MODALES ===================== -->
+<style>
+.modal{position:fixed;inset:0;background:rgba(15,20,35,.7);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+.mbox{background:#fff;color:#1d2433;border-radius:24px;padding:20px;width:min(460px,100%);display:flex;flex-direction:column;gap:12px;max-height:92vh;overflow:auto}
+.dots{display:flex;justify-content:center;gap:14px}.dots i{width:22px;height:22px;border-radius:50%;border:3px solid #1d2433}.dots i.f{background:#1d2433}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pad button{font-size:30px;font-weight:700;border-radius:18px;background:#eef1f7;min-height:68px}
+.err{color:var(--soc);font-weight:700;text-align:center}
+.opt{display:flex;align-items:center;gap:12px;padding:12px;border:3px solid var(--line);border-radius:16px;text-align:left;width:100%}
+.opt.on{border-color:var(--ver);background:#ecfbef}
+.opt b{display:block}.opt small{color:#5b6478}
+</style>
+<div id="m-pin" class="modal hidden">
+  <div class="mbox">
+    <div style="display:flex;align-items:center;gap:12px"><div id="pin-av" style="width:64px;height:64px"></div><b id="pin-name" style="font-size:22px"></b></div>
+    <div class="dots" id="pin-dots"></div>
+    <div class="err hidden" id="pin-err">Contraseña incorrecta. Prueba otra vez.</div>
+    <div class="pad" id="pin-pad"></div>
+    <button class="btn l" onclick="closeModal('pin')">Cancelar</button>
+  </div>
+</div>
+<div id="m-acc" class="modal hidden">
+  <div class="mbox">
+    <h3 style="margin:0;font-size:24px">Accesibilidad</h3>
+    <div id="acc-list" style="display:flex;flex-direction:column;gap:8px"></div>
+    <button class="btn" onclick="closeModal('acc')">Cerrar</button>
+  </div>
+</div>
+
+<script>
+/* ===================== PICTOGRAMAS DIBUJADOS (SVG) ===================== */
+const SK='#f6c79a';
+const eyes=(y=42)=>`<circle cx="36" cy="${y}" r="4" fill="#1d1d1d"/><circle cx="64" cy="${y}" r="4" fill="#1d1d1d"/>`;
+const face=(fill,inner)=>`<circle cx="50" cy="50" r="40" fill="${fill}"/>${inner}`;
+const person=(hair,shirt,extra='',hairBack='')=>`${hairBack}<path d="M22 97 C22 60 78 60 78 97Z" fill="${shirt}"/><circle cx="50" cy="32" r="18" fill="${SK}"/>${hair}<circle cx="44" cy="32" r="2.5" fill="#1d1d1d"/><circle cx="56" cy="32" r="2.5" fill="#1d1d1d"/><path d="M44 40 Q50 45 56 40" fill="none"/>${extra}`;
+const shortHair=c=>`<path d="M32 30 C32 8 68 8 68 30 C62 20 40 20 32 30Z" fill="${c}"/>`;
+const longHair=c=>`<path d="M30 34 C28 6 72 6 70 34 L74 58 L26 58Z" fill="${c}"/>`;
+const sw=c=>`<rect x="16" y="16" width="68" height="68" rx="16" fill="${c}"/>`;
+const cloud=f=>`<path d="M24 62 C10 62 10 42 26 42 C26 26 48 22 54 34 C62 24 80 30 78 44 C92 44 92 62 78 62Z" fill="${f}"/>`;
+const hand=`<path d="M30 94 V50 C30 43 39 43 39 50 V30 C39 24 47 24 47 30 V24 C47 18 55 18 55 24 V30 C55 24 63 24 63 30 V54 L71 44 C75 38 83 42 79 50 L65 82 C61 92 53 94 47 94Z" fill="${SK}"/>`;
+const PIC={
+ yo:person(shortHair('#5a3a1e'),'#5aa9f0','<path d="M92 56 L66 72" fill="none"/><path d="M66 72 L78 72 M66 72 L71 61" fill="none"/>'),
+ tu:person(shortHair('#2b2b2b'),'#ffb74d','<path d="M8 72 L34 60" fill="none"/><path d="M8 72 L20 74 M8 72 L14 61" fill="none"/>'),
+ mama:person('','#ff8fc7','',longHair('#6b3e1f')),
+ papa:person(shortHair('#2b2b2b'),'#66bb6a','<path d="M38 44 Q50 54 62 44" fill="none"/>'),
+ profe:`<rect x="6" y="8" width="88" height="44" rx="4" fill="#3f7d58"/><path d="M16 22 H46 M16 32 H38" fill="none" stroke="#fff"/>`+person('','#ab47bc','',longHair('#c48a3a')).replace(/cy="32"/g,'cy="40"').replace('M22 97 C22 60 78 60 78 97Z','M24 97 C24 68 76 68 76 97Z'),
+ quiero:`<path d="M18 97 C18 60 82 60 82 97Z" fill="#9fd3ff"/><ellipse cx="38" cy="70" rx="11" ry="8" fill="${SK}"/><ellipse cx="62" cy="70" rx="11" ry="8" fill="${SK}"/><path d="M12 24 L30 56 M88 24 L70 56" fill="none"/><path d="M30 56 L30 44 M30 56 L19 50 M70 56 L70 44 M70 56 L81 50" fill="none"/>`,
+ beber:`<path d="M30 28 L37 92 H63 L70 28Z" fill="#e8f6ff"/><path d="M33 50 L38 90 H62 L67 50Z" fill="#5bc0f8"/><path d="M56 40 L64 8 H78" fill="none"/>`,
+ agua:`<path d="M50 8 C70 38 80 52 80 66 A30 30 0 0 1 20 66 C20 52 30 38 50 8Z" fill="#5bc0f8"/><path d="M34 66 A16 16 0 0 0 46 82" fill="none" stroke="#fff"/>`,
+ comer:`<circle cx="52" cy="56" r="30" fill="#fff"/><circle cx="52" cy="56" r="17" fill="#ffd166"/><path d="M12 22 V90 M6 22 V38 Q12 46 18 38 V22" fill="none"/><path d="M92 50 V90" fill="none"/><ellipse cx="92" cy="32" rx="6" ry="14" fill="#ccc"/>`,
+ comida:`<path d="M12 56 L50 22 L88 56Z" fill="#f2c27b"/><rect x="12" y="56" width="76" height="9" fill="#7cc96b"/><rect x="12" y="65" width="76" height="7" fill="#ef5350"/><rect x="12" y="72" width="76" height="12" rx="3" fill="#f2c27b"/>`,
+ ir:`<path d="M10 50 H74" fill="none" stroke="#2e9e4f" stroke-width="12"/><path d="M60 26 L88 50 L60 74" fill="none" stroke="#2e9e4f" stroke-width="12"/>`,
+ jugar:`<circle cx="50" cy="52" r="36" fill="#ff6b6b"/><path d="M14 52 H86 M50 16 C30 32 30 72 50 88 M50 16 C70 32 70 72 50 88" fill="none"/>`,
+ bano:`<rect x="28" y="10" width="34" height="30" rx="3" fill="#fff"/><path d="M16 42 H80 C80 64 66 72 58 72 L62 92 H34 L38 72 C28 70 16 64 16 42Z" fill="#fff"/><ellipse cx="48" cy="44" rx="24" ry="5" fill="#cfe9ff"/>`,
+ casa:`<path d="M22 48 V92 H78 V48" fill="#ffe7b3"/><path d="M8 52 L50 12 L92 52Z" fill="#e85d4a"/><rect x="42" y="64" width="16" height="28" fill="#8b5a2b"/><rect x="26" y="58" width="11" height="11" fill="#bfe6ff"/><rect x="63" y="58" width="11" height="11" fill="#bfe6ff"/>`,
+ colegio:`<rect x="14" y="42" width="72" height="50" fill="#ffd8a8"/><path d="M8 44 L50 22 L92 44Z" fill="#4a7bd1"/><rect x="42" y="68" width="16" height="24" fill="#8b5a2b"/><rect x="22" y="54" width="13" height="11" fill="#bfe6ff"/><rect x="65" y="54" width="13" height="11" fill="#bfe6ff"/><path d="M50 22 V5" fill="none"/><path d="M50 5 L66 9 L50 14Z" fill="#e85d4a"/>`,
+ rosa:sw('#ff8fc7'),rojo:sw('#e53935'),azul:sw('#1e88e5'),amarillo:sw('#fdd835'),verde:sw('#43a047'),
+ feliz:face('#ffd34d',eyes()+'<path d="M28 58 Q50 82 72 58Z" fill="#fff"/>'),
+ triste:face('#9ecbff',eyes(44)+'<path d="M32 74 Q50 58 68 74" fill="none"/><path d="M64 52 Q58 62 64 66 Q70 62 64 52Z" fill="#1e88e5"/>'),
+ enfadado:face('#ff8a65','<path d="M26 32 L44 40 M74 32 L56 40" fill="none"/>'+eyes(47)+'<path d="M34 72 Q50 62 66 72" fill="none"/>'),
+ cansado:face('#d7c4f2','<path d="M28 46 Q36 52 44 46 M56 46 Q64 52 72 46" fill="none"/><path d="M40 70 H60" fill="none"/><path d="M76 8 H88 L76 22 H88" fill="none"/>'),
+ miedo:face('#c7f0e0','<circle cx="36" cy="42" r="9" fill="#fff"/><circle cx="64" cy="42" r="9" fill="#fff"/><circle cx="36" cy="43" r="3.5" fill="#1d1d1d"/><circle cx="64" cy="43" r="3.5" fill="#1d1d1d"/><ellipse cx="50" cy="70" rx="9" ry="12" fill="#7a2e2e"/>'),
+ aburrido:face('#cfd8dc','<path d="M28 44 H44 M56 44 H72" fill="none"/><circle cx="36" cy="48" r="3" fill="#1d1d1d"/><circle cx="64" cy="48" r="3" fill="#1d1d1d"/><path d="M38 70 H62" fill="none"/>'),
+ mas:`<path d="M50 16 V84 M16 50 H84" fill="none" stroke="#2f6fdb" stroke-width="16"/>`,
+ hola:hand+'<path d="M84 22 Q92 30 88 40 M14 30 Q8 40 14 50" fill="none"/>',
+ gracias:hand+'<path d="M80 10 C72 2 60 10 68 20 L80 32 L92 20 C100 10 88 2 80 10Z" fill="#ff5c7a"/>',
+ ayuda:`<circle cx="50" cy="50" r="42" fill="#e53935"/><path d="M50 22 V60" fill="none" stroke="#fff" stroke-width="12"/><circle cx="50" cy="76" r="7" fill="#fff" stroke="#fff"/>`,
+ me_duele:face('#ffd34d','<path d="M30 40 L42 48 M42 40 L30 48 M58 40 L70 48 M70 40 L58 48" fill="none"/><path d="M36 72 Q50 62 64 72" fill="none"/><rect x="54" y="14" width="30" height="12" rx="5" fill="#ffe0b2" transform="rotate(25 69 20)"/>'),
+ si:`<circle cx="50" cy="50" r="42" fill="#43a047"/><path d="M28 52 L44 68 L74 34" fill="none" stroke="#fff" stroke-width="10"/>`,
+ no:`<circle cx="50" cy="50" r="42" fill="#e53935"/><path d="M32 32 L68 68 M68 32 L32 68" fill="none" stroke="#fff" stroke-width="10"/>`,
+ escuchar:`<path d="M60 84 C40 94 32 74 38 62 C22 48 28 12 54 12 C74 12 82 30 78 46 C74 60 60 58 62 72" fill="${SK}"/><path d="M48 40 C48 30 64 30 62 42" fill="none"/><path d="M86 30 Q94 46 86 62" fill="none"/>`,
+ gritar:face('#ff8a65',eyes(38)+'<ellipse cx="50" cy="66" rx="16" ry="14" fill="#7a2e2e"/>')+'<path d="M4 40 L12 44 M2 54 H11 M4 68 L12 64 M96 40 L88 44 M98 54 H89 M96 68 L88 64" fill="none"/>',
+ levantar_mano:person(shortHair('#5a3a1e'),'#5aa9f0','<path d="M70 70 L82 22" fill="none" stroke-width="9"/><circle cx="83" cy="16" r="8" fill="'+SK+'"/>').replace('<path d="M70','<path d="M70'),
+ pelear:`<circle cx="30" cy="56" r="20" fill="${SK}"/><circle cx="70" cy="56" r="20" fill="${SK}"/><path d="M50 10 L56 26 L72 24 L60 36 L68 50 L52 44 L44 56 L42 40 L28 36 L42 30Z" fill="#ffd600"/>`,
+ nariz:face(SK,eyes(36)+'<path d="M50 40 L44 60 H56" fill="#f0b07a"/><rect x="40" y="56" width="10" height="34" rx="5" fill="#e8a66a" transform="rotate(-12 45 72)"/>'),
+ sentado:`<path d="M22 50 V92 M22 72 H62 V92" fill="none" stroke-width="6"/><circle cx="44" cy="22" r="13" fill="${SK}"/><path d="M34 36 H54 V66 H34Z" fill="#5aa9f0"/><path d="M40 66 H72 V90" fill="none" stroke-width="8"/>`,
+ sol:`<circle cx="50" cy="50" r="22" fill="#ffd600"/><g fill="none" stroke-width="6"><path d="M50 6 V18 M50 82 V94 M6 50 H18 M82 50 H94 M19 19 L27 27 M73 73 L81 81 M81 19 L73 27 M27 73 L19 81"/></g>`,
+ nubes:cloud('#e3ecf7'),
+ viento:`<path d="M8 36 H62 C76 36 76 16 62 18 M8 54 H78 C92 54 92 76 76 74 M8 72 H44 C56 72 56 88 46 88" fill="none" stroke="#5b9bd5" stroke-width="7"/>`,
+ lluvia:cloud('#b9c9dc')+'<path d="M30 72 L26 86 M50 72 L46 86 M70 72 L66 86" fill="none" stroke="#1e88e5" stroke-width="6"/>',
+ nieve:cloud('#eef3f9')+'<g fill="none" stroke="#5b9bd5"><path d="M30 70 V90 M21 80 H39 M50 70 V90 M41 80 H59 M70 70 V90 M61 80 H79"/></g>',
+ primavera:`<path d="M50 56 V94" fill="none" stroke="#2e9e4f" stroke-width="6"/><path d="M50 80 C36 70 26 78 26 78 C34 90 50 82 50 82Z" fill="#7cc96b"/><g fill="#ff8fc7"><circle cx="50" cy="24" r="12"/><circle cx="68" cy="38" r="12"/><circle cx="32" cy="38" r="12"/><circle cx="40" cy="56" r="12"/><circle cx="60" cy="56" r="12"/></g><circle cx="50" cy="42" r="9" fill="#ffd600"/>`,
+ verano:`<circle cx="70" cy="28" r="16" fill="#ffd600"/><path d="M0 70 Q12 62 25 70 T50 70 T75 70 T100 70 V100 H0Z" fill="#4fc3f7"/><path d="M20 70 V30 M6 34 Q20 14 34 34Z" fill="#ef5350"/>`,
+ otono:`<path d="M50 8 C76 24 84 54 60 80 C50 90 30 86 24 70 C16 46 30 22 50 8Z" fill="#ef7d1a"/><path d="M50 8 C48 40 44 64 30 92" fill="none"/>`,
+ invierno:`<circle cx="50" cy="70" r="24" fill="#fff"/><circle cx="50" cy="34" r="16" fill="#fff"/><rect x="36" y="8" width="28" height="12" fill="#1d1d1d"/><path d="M28 20 H72" fill="none"/><circle cx="44" cy="32" r="2.5" fill="#1d1d1d"/><circle cx="56" cy="32" r="2.5" fill="#1d1d1d"/><path d="M50 37 L62 40 L50 41Z" fill="#ff8a00"/><path d="M34 50 H66" fill="none" stroke="#e53935" stroke-width="7"/>`,
+ asamblea:`<circle cx="50" cy="62" r="26" fill="#ffe7b3"/>`+[[50,22],[16,58],[84,58],[30,92],[70,92]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="10" fill="${SK}"/>`).join(''),
+ mesa:`<path d="M20 80 L70 18 L84 30 L34 92 L16 96Z" fill="#ffd166"/><path d="M70 18 L84 30" fill="none"/><path d="M20 80 L34 92 L16 96Z" fill="#f6c79a"/>`,
+ manos:`<ellipse cx="36" cy="62" rx="20" ry="26" fill="${SK}"/><ellipse cx="64" cy="62" rx="20" ry="26" fill="${SK}"/><g fill="#d6f1ff"><circle cx="24" cy="22" r="10"/><circle cx="48" cy="14" r="7"/><circle cx="74" cy="22" r="11"/></g>`,
+ almuerzo:`<path d="M50 30 C30 18 10 32 16 58 C22 84 40 94 50 86 C60 94 78 84 84 58 C90 32 70 18 50 30Z" fill="#e53935"/><path d="M50 30 Q52 16 60 10" fill="none"/><path d="M54 18 Q70 10 74 20 Q62 26 54 18Z" fill="#43a047"/>`,
+ patio:`<path d="M14 92 V20 H34 V92 M14 40 H34 M14 60 H34" fill="none" stroke-width="5"/><path d="M34 20 C56 20 60 80 92 86 V94 C56 90 52 30 34 30Z" fill="#ffd600"/>`,
+ comedor:`<circle cx="50" cy="52" r="34" fill="#fff"/><circle cx="50" cy="52" r="20" fill="#cfe9ff"/><path d="M8 18 V90 M92 18 C80 30 80 50 92 54 V90" fill="none"/>`,
+ amor:`<path d="M50 88 L16 52 C2 36 14 12 34 14 C42 15 48 20 50 26 C52 20 58 15 66 14 C86 12 98 36 84 52Z" fill="#e53935"/>`,
+ dientes:`<rect x="8" y="58" width="70" height="12" rx="6" fill="#4fc3f7" transform="rotate(-30 43 64)"/><rect x="60" y="20" width="22" height="16" rx="3" fill="#fff" transform="rotate(-30 71 28)"/>`,
+ peinar:`<rect x="10" y="30" width="80" height="18" rx="6" fill="#ab47bc"/><path d="${Array.from({length:12},(_,i)=>`M${16+i*6} 48 V74`).join(' ')}" fill="none"/>`,
+ lapiz:`<path d="M20 80 L70 18 L84 30 L34 92 L16 96Z" fill="#ffd166"/>`,
+ musica:`<path d="M36 76 V22 L80 12 V66" fill="none" stroke-width="6"/><circle cx="28" cy="76" r="11" fill="#1d1d1d"/><circle cx="72" cy="66" r="11" fill="#1d1d1d"/>`,
+ tableta:`<rect x="16" y="10" width="68" height="80" rx="10" fill="#37474f"/><rect x="22" y="18" width="56" height="60" fill="#bfe6ff"/>`,
+ aplauso:`<ellipse cx="38" cy="54" rx="16" ry="28" fill="${SK}" transform="rotate(-18 38 54)"/><ellipse cx="62" cy="54" rx="16" ry="28" fill="${SK}" transform="rotate(18 62 54)"/><path d="M38 10 L42 20 M50 6 V18 M62 10 L58 20" fill="none"/>`,
+ abuela:person('<circle cx="50" cy="12" r="8" fill="#ccc"/>','#8d6e63','<circle cx="44" cy="32" r="5" fill="none"/><circle cx="56" cy="32" r="5" fill="none"/>',longHair('#cfcfcf').replace('L74 58 L26 58','L70 44 L30 44')),
+ cascos:`<path d="M18 62 C18 20 82 20 82 62" fill="none" stroke-width="8"/><rect x="10" y="54" width="18" height="30" rx="7" fill="#e53935"/><rect x="72" y="54" width="18" height="30" rx="7" fill="#e53935"/>`,
+ q:`<circle cx="50" cy="50" r="40" fill="#eee"/><path d="M38 38 C38 22 64 22 62 38 C61 48 50 48 50 60" fill="none" stroke-width="7"/><circle cx="50" cy="74" r="4" fill="#1d1d1d"/>`
+};
+const pic=k=>`<svg viewBox="0 0 100 100" class="pic" aria-hidden="true">${PIC[k]||PIC.q}</svg>`;
+const avatar=(c)=>`<svg viewBox="0 0 100 100" class="pic"><circle cx="50" cy="50" r="48" fill="${c}" stroke="none"/>${person(shortHair('#3b2a1a'),'#fff')}</svg>`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ===================== DATOS Y PERFILES ===================== */
+const CONDS={tea:'TEA / Autismo',vision:'Baja visión / Ceguera',auditiva:'Sordera / Hipoacusia',motora:'Movilidad reducida',ninguna:'Sin necesidad específica'};
+const CONDSET={tea:{hc:false,big:false,subs:false,hover:false},vision:{hc:true,big:true,subs:false,hover:true},auditiva:{hc:false,big:false,subs:true,hover:false},motora:{hc:false,big:true,subs:false,hover:false},ninguna:{hc:false,big:false,subs:false,hover:false}};
+const DEF={cgPin:'1234',students:[
+ {id:'leo',name:'Leo',age:8,cond:'tea',pin:'1111',color:'#5aa9f0'},
+ {id:'lucia',name:'Lucía',age:11,cond:'vision',pin:'2222',color:'#ff8fc7'},
+ {id:'marcos',name:'Marcos',age:14,cond:'auditiva',pin:'3333',color:'#66bb6a'},
+ {id:'sara',name:'Sara',age:6,cond:'motora',pin:'4444',color:'#ffb74d'}],
+ set:{},custom:[],audios:{},packs:{},rate:0.85,voice:'',
+ clase:['Ana','Gonzalo','Sofía','Lucas','Alma','Tomás','Irene','Leo','Javi','María','Laura','Martín','Hugo','Carla']};
+let db;try{db=JSON.parse(localStorage.getItem('pictovoz-v2'))||null}catch(e){db=null}
+if(!db)db=JSON.parse(JSON.stringify(DEF));
+const save=()=>{try{localStorage.setItem('pictovoz-v2',JSON.stringify(db))}catch(e){toastMsg('No se pudo guardar (memoria llena)')}};
+const setOf=id=>db.set[id]||(db.set[id]={...CONDSET[(db.students.find(s=>s.id===id)||{}).cond||'ninguna'],voz:false});
+
+let session=null; // {role:'cg'|'alumno', sid}
+let view='asamblea',sec='portada';
+
+/* Pictogramas del comunicador (Fitzgerald) */
+const BASE=[
+ ['yo','Yo','personas'],['tu','Tú','personas'],['mama','Mamá','personas'],['papa','Papá','personas'],['profe','Profe','personas'],
+ ['quiero','Quiero','verbos'],['beber','Beber','verbos'],['comer','Comer','verbos'],['ir','Ir','verbos'],['jugar','Jugar','verbos'],
+ ['agua','Agua','sustantivos'],['bano','Baño','sustantivos'],['comida','Comida','sustantivos'],['casa','Casa','sustantivos'],['colegio','Colegio','sustantivos'],['musica','Música','sustantivos'],['tableta','Tablet','sustantivos'],
+ ['rosa','Rosa','adjetivos'],['feliz','Contento','adjetivos'],['triste','Triste','adjetivos'],['cansado','Cansado','adjetivos'],['mas','Más','adjetivos'],
+ ['hola','Hola','social'],['gracias','Gracias','social'],['si','Sí','social'],['no','No','social'],['ayuda','Ayuda','social'],['me_duele','Me duele','social']
+].map(([id,text,cat])=>({id,text,cat,img:id}));
+const PACKS={
+ colores:{name:'Colores',desc:'Rojo, azul, amarillo, verde',items:[['rojo','Rojo','adjetivos'],['azul','Azul','adjetivos'],['amarillo','Amarillo','adjetivos'],['verde','Verde','adjetivos']]},
+ higiene:{name:'Higiene y rutinas',desc:'Lavar manos, dientes, peinar',items:[['manos','Lavar manos','verbos'],['dientes','Lavar dientes','verbos'],['peinar','Peinar','verbos']]}};
+const allPictos=()=>[...db.custom,...BASE,...Object.keys(db.packs).flatMap(k=>PACKS[k].items.map(([id,text,cat])=>({id:'p_'+id,text,cat,img:id})))];
+const CATS={personas:['Personas','var(--per)'],verbos:['Acciones','var(--ver)'],sustantivos:['Cosas','var(--sus)'],adjetivos:['Cómo es / colores','var(--adj)'],social:['Social / urgencia','var(--soc)']};
+
+/* ===================== VOZ ===================== */
+let voices=[];
+function loadVoices(){voices=('speechSynthesis' in window)?speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang)):[]}
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+function bestVoice(){
+ if(db.voice){const v=voices.find(v=>v.name===db.voice);if(v)return v}
+ const prefs=[/natural|neural|online/i,/google/i,/m[oó]nica|paulina|elvira|helena|laura|lucia/i];
+ for(const r of prefs){const v=voices.find(v=>r.test(v.name)&&/es-ES/i.test(v.lang))||voices.find(v=>r.test(v.name));if(v)return v}
+ return voices.find(v=>/es-ES/i.test(v.lang))||voices[0];
+}
+let player=null,capT=null;
+function speak(text,id){
+ showCaption(text);
+ try{if(player){player.pause();player=null}}catch(e){}
+ if('speechSynthesis' in window)speechSynthesis.cancel();
+ const a=id&&db.audios[id];
+ if(a){player=new Audio(a);player.play().catch(()=>{});return}
+ if(!('speechSynthesis' in window))return;
+ const u=new SpeechSynthesisUtterance(text);u.lang='es-ES';u.rate=db.rate;u.pitch=1.05;
+ const v=bestVoice();if(v)u.voice=v;speechSynthesis.speak(u);
+}
+function showCaption(t){const c=document.getElementById('caption');c.textContent=t;c.classList.remove('hidden');clearTimeout(capT);capT=setTimeout(()=>c.classList.add('hidden'),document.body.classList.contains('subs')?5000:2200)}
+const toastMsg=showCaption;
+
+/* ===================== ACCESO / PIN ===================== */
+function renderLogin(){
+ document.getElementById('prof-grid').innerHTML=db.students.map(s=>`<button class="prof" onclick="askPin('${s.id}')"><div class="av">${avatar(s.color)}</div><b>${esc(s.name)}</b><span class="chip">${s.age} años · ${CONDS[s.cond]}</span></button>`).join('')+
+ `<button class="prof cg" onclick="askPin('cg')"><div class="av">${avatar('#394357')}</div><b>Cuidadora</b><span class="chip">Padres / educadora</span></button>`;
+}
+let pinFor=null,pinVal='';
+function askPin(id){
+ pinFor=id;pinVal='';const s=db.students.find(x=>x.id===id);
+ document.getElementById('pin-av').innerHTML=avatar(s?s.color:'#394357');
+ document.getElementById('pin-name').textContent=s?s.name:'Cuidadora';
+ document.getElementById('pin-err').classList.add('hidden');
+ drawDots();openModal('pin');speak(s?`Hola ${s.name}, escribe tu contraseña`:'Contraseña de cuidadora');
+}
+function drawDots(){document.getElementById('pin-dots').innerHTML=[0,1,2,3].map(i=>`<i class="${i<pinVal.length?'f':''}"></i>`).join('')}
+document.getElementById('pin-pad').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','OK'].map(k=>`<button onclick="pinKey('${k}')" aria-label="${k==='⌫'?'Borrar':k}">${k}</button>`).join('');
+function pinKey(k){
+ if(k==='⌫'){pinVal=pinVal.slice(0,-1);drawDots();return}
+ if(k!=='OK'&&pinVal.length<4){pinVal+=k;drawDots()}
+ if(pinVal.length===4||k==='OK'){
+  const s=db.students.find(x=>x.id===pinFor);const ok=s?s.pin===pinVal:db.cgPin===pinVal;
+  if(ok){closeModal('pin');enter(s?{role:'alumno',sid:s.id}:{role:'cg',sid:db.students[0].id})}
+  else{pinVal='';drawDots();document.getElementById('pin-err').classList.remove('hidden');speak('Contraseña incorrecta')}
+ }
+}
+function enter(s){
+ session=s;document.getElementById('login').classList.add('hidden');document.getElementById('app').classList.remove('hidden');
+ document.getElementById('nb-cuidadora').classList.toggle('hidden',s.role!=='cg');
+ applyProfile();go(s.role==='cg'?'cuidadora':'asamblea');sec='portada';
+ if(s.role==='alumno')speak(`Hola ${cur().name}`);
+}
+function logout(){session=null;document.getElementById('app').classList.add('hidden');document.getElementById('login').classList.remove('hidden');document.body.className='';renderLogin()}
+const cur=()=>db.students.find(x=>x.id===session.sid)||db.students[0];
+function applyProfile(){
+ const s=cur(),st=setOf(s.id);
+ document.getElementById('who-av').innerHTML=avatar(session.role==='cg'?'#394357':s.color);
+ document.getElementById('who-name').textContent=session.role==='cg'?`Cuidadora · alumno activo: ${s.name}`:s.name;
+ document.getElementById('who-cond').textContent=`${s.age} años · ${CONDS[s.cond]}`;
+ document.body.classList.toggle('hc',st.hc);document.body.classList.toggle('big',st.big);document.body.classList.toggle('subs',st.subs);
+}
+function openModal(n){document.getElementById('m-'+n).classList.remove('hidden');if(n==='acc')renderAcc()}
+function closeModal(n){document.getElementById('m-'+n).classList.add('hidden')}
+
+/* ===================== ACCESIBILIDAD ===================== */
+function renderAcc(){
+ const st=setOf(cur().id);
+ const opts=[['hc','Alto contraste','Fondo negro y bordes amarillos'],['big','Pictogramas grandes','Fichas y letra más grandes'],['hover','Leer al pasar el dedo','Dice en voz alta la ficha al pasar por encima'],['subs','Subtítulos grandes','Muestra en grande lo que dice la voz'],['voz','Control por voz','Pide cosas hablando: “agua”, “baño”, “ayuda”']];
+ document.getElementById('acc-list').innerHTML=`<div class="opt on"><div style="width:44px;height:44px">${PIC.hola?pic('hola'):''}</div><div><b>Táctil directo</b><small>Siempre activo, sin animaciones</small></div></div>`+
+ opts.map(([k,t,d])=>`<button class="opt ${st[k]?'on':''}" onclick="toggleSet('${k}')"><div><b>${st[k]?'✔ ':''}${t}</b><small>${d}</small></div></button>`).join('');
+}
+function toggleSet(k){const st=setOf(cur().id);st[k]=!st[k];save();applyProfile();renderAcc();speak(st[k]?'Activado':'Desactivado')}
+document.addEventListener('pointerover',e=>{
+ if(!session||!setOf(cur().id).hover)return;const el=e.target.closest('[data-say]');
+ if(el&&el!==lastHover){lastHover=el;speak(el.dataset.say)}
+});let lastHover=null;
+
+/* Control por voz (micrófono) */
+function voiceControl(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){toastMsg('Este navegador no permite el micrófono aquí. En la tablet con Chrome sí funciona.');return}
+ let r;try{r=new SR()}catch(e){toastMsg('Micrófono no disponible en esta vista');return}
+ r.lang='es-ES';toastMsg('Te escucho… di “agua”, “baño”, “hola” o “ayuda”');
+ r.onresult=e=>{const t=e.results[0][0].transcript.toLowerCase();go('comunicador');
+  if(t.includes('agua'))quick(['yo','quiero','beber','agua'],'Yo quiero beber agua');
+  else if(t.includes('baño'))quick(['yo','quiero','ir','bano'],'Yo quiero ir al baño');
+  else if(t.includes('ayuda'))quick(['ayuda'],'Necesito ayuda');
+  else{const p=allPictos().find(p=>t.includes(p.text.toLowerCase()));if(p)addWord(p);else speak(t)}};
+ r.onerror=()=>toastMsg('No se pudo usar el micrófono en esta vista');
+ try{r.start()}catch(e){toastMsg('Micrófono no disponible')}
+}
+
+/* ===================== NAVEGACIÓN ===================== */
+function go(v){
+ if(v==='cuidadora'&&session.role!=='cg')return;
+ view=v;['asamblea','comunicador','cuidadora'].forEach(n=>document.getElementById('nb-'+n).classList.toggle('on',n===v));
+ render();window.scrollTo(0,0);
+}
+function render(){const el=document.getElementById('view');el.innerHTML=view==='asamblea'?asamblea():view==='comunicador'?comunicador():cuidadora();if(view==='comunicador')drawGrid()}
+
+/* ===================== ASAMBLEA ===================== */
+const A={
+ normas:[['escuchar','Escuchar en silencio','bien'],['gritar','Gritar en clase','mal'],['levantar_mano','Levantar la mano','bien'],['pelear','Pelear o empujar','mal'],['nariz','Dedo en la nariz','mal'],['sentado','Estar bien sentado','bien']].map(([id,text,ok])=>({id,text,ok,placed:null})),
+ selN:null,wrong:null,dia:2,diaMes:9,mes:11,anio:2026,tiempo:'sol',est:'otono',pal:0,num:4,emo:null,
+ agenda:[['asamblea','Asamblea',true],['mesa','Trabajo en mesa',false],['manos','Lavar manos',false],['almuerzo','Almuerzo',false],['patio','Patio',false],['comedor','Comedor',false],['casa','Ir a casa',false]].map(([img,text,done])=>({img,text,done})),
+ casa:['Lucas','Javi']
+};
+const DIAS=['LUNES','MARTES','MIÉRCOLES','JUEVES','VIERNES','SÁBADO','DOMINGO'];
+const MESES=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+const TIEMPOS=[['sol','SOL','Hace sol'],['nubes','NUBES','Está nublado'],['viento','VIENTO','Hace viento'],['lluvia','LLUVIA','Está lloviendo'],['nieve','NIEVE','Está nevando']];
+const ESTS=[['primavera','PRIMAVERA'],['verano','VERANO'],['otono','OTOÑO'],['invierno','INVIERNO']];
+const PALS=[['AMOR','amor','A-MOR'],['SOL','sol','SOL'],['CASA','casa','CA-SA'],['AGUA','agua','A-GUA']];
+const EMOS=[['feliz','CONTENTO'],['enfadado','ENFADADO'],['triste','TRISTE'],['aburrido','ABURRIDO'],['cansado','CANSADO'],['miedo','MIEDO']];
+const SECS=[['normas','Normas','si'],['calendario','Calendario','lapiz'],['tiempo','Tiempo','sol'],['estaciones','Estaciones','otono'],['palabra','Palabra del día','amor'],['numero','Número del día','mas'],['agenda','Pictoagenda','mesa'],['lista','Pasamos lista','colegio'],['emociones','Emociones','feliz']];
+const back=`<button class="btn y" onclick="openSec('indice')">Índice</button>`;
+const vow=w=>[...w].filter(c=>'AEIOUÁÉÍÓÚ'.includes(c));
+function openSec(s){sec=s;render();window.scrollTo(0,0)}
+function asamblea(){
+ switch(sec){
+ case 'portada':return `<style>.hero{display:flex;flex-direction:column;align-items:center;gap:18px;padding:30px 0;text-align:center}.hero .im{width:min(220px,50vw);height:min(220px,50vw)}</style>
+  <div class="hero"><div class="im">${pic('sol')}</div><h2 style="font-size:clamp(36px,7vw,56px)">¡Buenos días!</h2>
+  <div class="row" style="justify-content:center"><button class="btn y" onclick="speak('¡Buenos días a todos! Vamos a empezar la asamblea.')">Escuchar saludo</button><button class="btn g" onclick="openSec('indice')">Empezar asamblea</button></div></div>`;
+ case 'indice':return `<div class="row"><h2>Índice de la asamblea</h2><button class="btn g" onclick="openSec('fin')">Terminar</button></div>
+  <div class="grid">${SECS.map(([id,t,im])=>`<button class="card" data-say="${t}" onclick="speak('${t}');openSec('${id}')"><div class="im">${pic(im)}</div>${t}</button>`).join('')}</div>`;
+ case 'normas':{const un=A.normas.filter(n=>!n.placed);
+  const zone=(z,col,t,im)=>`<div class="panel" onclick="placeN('${z}')" style="cursor:pointer;border-color:${col};border-width:5px;${A.wrong&&A.wrong.zone===z?'box-shadow:0 0 0 6px #e0344f;':''}"><div class="row" style="justify-content:center"><div style="width:56px;height:56px">${pic(im)}</div><b style="font-size:28px;color:${col}">${t}</b></div><div class="grid" style="margin-top:10px;grid-template-columns:repeat(auto-fill,minmax(110px,1fr))">${A.normas.filter(n=>n.placed===z).map(n=>`<div class="card" style="border-color:${col}"><div class="im" style="width:60px;height:60px">${pic(n.id)}</div><small>${n.text}</small></div>`).join('')}</div></div>`;
+  return `<style>.nz{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:12px}@media(max-width:800px){.nz{grid-template-columns:minmax(0,1fr)}}.card.bad{border-color:#e0344f!important;background:#ffe3e7;box-shadow:0 0 0 5px #e0344f}</style>
+  <div class="row"><h2>Normas de la asamblea</h2><div class="row"><button class="btn l" onclick="resetN()">Reiniciar</button>${back}</div></div>
+  <p>Toca una ficha y después toca <b style="color:var(--ver)">BIEN</b> o <b style="color:var(--soc)">MAL</b>.</p>
+  <div class="nz">${zone('bien','#2e9e4f','BIEN','si')}
+  <div class="panel"><b>Fichas por colocar (${un.length})</b>${un.length?'':'<p style="font-size:22px;color:var(--ver)"><b>¡Muy bien! Todas colocadas</b></p>'}
+  <div class="grid" style="margin-top:10px;grid-template-columns:repeat(auto-fill,minmax(120px,1fr))">${un.map(n=>`<button class="card ${A.selN===n.id?'sel':''} ${A.wrong&&A.wrong.id===n.id?'bad':''}" onclick="selN('${n.id}')"><div class="im">${pic(n.id)}</div>${n.text}</button>`).join('')}</div></div>
+  ${zone('mal','#e0344f','MAL','no')}</div>`}
+ case 'calendario':{const d=A.dia,slot=(t,v,c)=>`<div class="panel slot" style="text-align:center;border-color:${c}"><small><b>${t}</b></small><div style="font-size:clamp(20px,3vw,28px);font-weight:700">${v}</div></div>`;
+  return `<div class="row"><h2>Calendario</h2><div class="row"><button class="btn g" onclick="readDate()">Leer fecha</button>${back}</div></div>
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">${slot('AYER FUE',DIAS[(d+6)%7],'var(--line)')}${slot('HOY ES',DIAS[d],'#ffb300')}${slot('MAÑANA SERÁ',DIAS[(d+1)%7],'var(--line)')}</div>
+  <div class="row" style="justify-content:center;margin:12px 0">${DIAS.map((x,i)=>`<button class="card ${i===d?'sel':''}" style="padding:6px 12px" onclick="A.dia=${i};speak('Hoy es ${x.toLowerCase()}');render()">${x}</button>`).join('')}</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px">
+  <div class="panel"><b>Día del mes: ${A.diaMes}</b><div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px">${Array.from({length:31},(_,i)=>`<button class="card ${A.diaMes===i+1?'sel':''}" style="padding:4px" onclick="A.diaMes=${i+1};speak('Día ${i+1}');render()">${i+1}</button>`).join('')}</div></div>
+  <div class="panel"><b>Mes: ${MESES[A.mes]} · Año: ${A.anio}</b><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px">${MESES.map((m,i)=>`<button class="card ${A.mes===i?'sel':''}" style="padding:4px;font-size:14px" onclick="A.mes=${i};speak('${m.toLowerCase()}');render()">${m}</button>`).join('')}</div>
+  <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px">${[2025,2026,2027,2028].map(y=>`<button class="card ${A.anio===y?'sel':''}" style="padding:4px" onclick="A.anio=${y};speak('Año ${y}');render()">${y}</button>`).join('')}</div></div></div>`}
+ case 'tiempo':{const t=TIEMPOS.find(x=>x[0]===A.tiempo);
+  return `<div class="row"><h2>¿Qué tiempo hace hoy?</h2>${back}</div>
+  <div class="panel row" style="justify-content:center;border-color:var(--adj);margin-bottom:12px"><b style="font-size:28px">Hoy…</b><div style="width:90px;height:90px">${pic(t[0])}</div><b style="font-size:28px">${t[2].toLowerCase()}</b><button class="btn g" onclick="speak('Hoy ${t[2].toLowerCase()}')">Decir</button></div>
+  <div class="grid">${TIEMPOS.map(([id,l,f])=>`<button class="card ${A.tiempo===id?'sel':''}" data-say="${l}" onclick="A.tiempo='${id}';speak('${f}');render()"><div class="im">${pic(id)}</div>${l}</button>`).join('')}</div>`}
+ case 'estaciones':{const e=ESTS.find(x=>x[0]===A.est);
+  return `<div class="row"><h2>¿En qué estación estamos?</h2>${back}</div>
+  <div class="panel row" style="justify-content:center;border-color:var(--sus);margin-bottom:12px"><b style="font-size:28px">Estamos en</b><div style="width:90px;height:90px">${pic(e[0])}</div><b style="font-size:28px">${e[1]}</b><button class="btn g" onclick="speak('Estamos en ${e[1].toLowerCase()}')">Decir</button></div>
+  <div class="grid">${ESTS.map(([id,l])=>`<button class="card ${A.est===id?'sel':''}" data-say="${l}" onclick="A.est='${id}';speak('Estamos en ${l.toLowerCase()}');render()"><div class="im">${pic(id)}</div>${l}</button>`).join('')}</div>`}
+ case 'palabra':{const [w,im,sil]=PALS[A.pal],v=vow(w),c=[...w].filter(x=>!v.includes(x));
+  const box=(t,val)=>`<div class="panel" style="text-align:center;padding:10px"><small><b>${t}</b></small><div style="font-size:22px;font-weight:700">${val}</div></div>`;
+  return `<div class="row"><h2>La palabra del día</h2><div class="row"><button class="btn l" onclick="A.pal=(A.pal+1)%${PALS.length};render();speak('La palabra del día es '+PALS[A.pal][0])">Otra palabra</button>${back}</div></div>
+  <div class="panel row" style="justify-content:center;gap:24px;border-color:var(--adj)"><div style="width:130px;height:130px">${pic(im)}</div><b style="font-size:clamp(40px,8vw,64px);letter-spacing:.12em">${w}</b><button class="btn g" onclick="speak('${w}. ${sil.split('-').join(', ')}')">Escuchar</button></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px">${box('LETRAS',w.length)}${box('SÍLABAS',sil)}${box('VOCALES',v.join(', '))}${box('CONSONANTES',c.join(', '))}</div>`}
+ case 'numero':{const n=A.num;
+  return `<div class="row"><h2>El número del día</h2>${back}</div>
+  <div class="row" style="justify-content:center;margin-bottom:12px">${[1,2,3,4,5,6,7,8,9,10].map(i=>`<button class="card ${n===i?'sel':''}" style="width:52px;padding:4px" onclick="A.num=${i};speak('Número ${i}');render()">${i}</button>`).join('')}</div>
+  <div class="panel" style="border-color:var(--sus);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;align-items:center"><div><small><b>ANTERIOR</b></small><div style="font-size:36px">${n-1}</div></div><div style="font-size:clamp(64px,12vw,96px);font-weight:700;color:var(--sus)">${n}</div><div><small><b>POSTERIOR</b></small><div style="font-size:36px">${n+1}</div></div></div>
+  <div class="panel row" style="margin-top:12px"><div style="display:flex;flex-wrap:wrap;gap:8px">${Array.from({length:n},()=>`<span style="width:42px;height:42px;display:block">${pic('almuerzo')}</span>`).join('')}</div><button class="btn g" onclick="countN()">Contar</button></div>`}
+ case 'agenda':return `<div class="row"><h2>Pictoagenda de hoy</h2>${back}</div><p>Toca cada actividad cuando la terminéis.</p>
+  <div class="grid">${A.agenda.map((a,i)=>`<button class="card" style="${a.done?'border-color:var(--ver);background:#ecfbef':''}" data-say="${a.text}" onclick="A.agenda[${i}].done=!A.agenda[${i}].done;speak('${a.text}'+(A.agenda[${i}].done?', hecho':''));render()"><span class="chip" style="${a.done?'background:var(--ver);color:#fff':''}">${a.done?'✔ Hecho':i+1}</span><div class="im" style="${a.done?'opacity:.55':''}">${pic(a.img)}</div>${a.text}</button>`).join('')}</div>`;
+ case 'lista':{const col=db.clase.filter(n=>!A.casa.includes(n)),ca=db.clase.filter(n=>A.casa.includes(n));
+  const blk=(t,im,list,c)=>`<div class="panel" style="border-color:${c};border-width:5px"><div class="row" style="justify-content:flex-start"><div style="width:56px;height:56px">${pic(im)}</div><b style="font-size:22px">${t} (${list.length})</b></div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${list.map(n=>`<button class="card" style="padding:6px 14px;border-color:${c}" onclick="toggleKid('${esc(n)}')">${esc(n)}</button>`).join('')}</div></div>`;
+  return `<div class="row"><h2>Pasamos lista</h2>${back}</div><p>Toca un nombre para cambiarlo de sitio.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px">${blk('Están en el colegio','colegio',col,'#ef7d1a')}${blk('Se han quedado en casa','casa',ca,'#2e9e4f')}</div>`}
+ case 'emociones':{const e=A.emo&&EMOS.find(x=>x[0]===A.emo);
+  return `<div class="row"><h2>¿Cómo me siento hoy?</h2>${back}</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px">
+  <div class="panel" style="text-align:center;border-color:#9c6ade"><b>Hoy me siento…</b>${e?`<div style="width:140px;height:140px;margin:10px auto">${pic(e[0])}</div><b style="font-size:28px">${e[1]}</b><br><button class="btn" style="margin-top:10px" onclick="speak('Hoy me siento ${e[1].toLowerCase()}')">Decirlo</button>`:'<p>Elige una cara</p>'}</div>
+  <div class="grid">${EMOS.map(([id,l])=>`<button class="card ${A.emo===id?'sel':''}" data-say="${l}" onclick="A.emo='${id}';speak('Me siento ${l.toLowerCase()}');render()"><div class="im">${pic(id)}</div>${l}</button>`).join('')}</div></div>`}
+ case 'fin':return `<div class="hero" style="display:flex;flex-direction:column;align-items:center;gap:16px;padding:30px 0;text-align:center"><div style="width:200px;height:200px">${pic('aplauso')}</div><h2 style="font-size:clamp(34px,6vw,52px)">¡Asamblea terminada!</h2>
+  <div class="row" style="justify-content:center"><button class="btn g" onclick="speak('¡Asamblea terminada! ¡Lo habéis hecho fenomenal!')">Celebrar</button><button class="btn" onclick="go('comunicador')">Ir al comunicador</button><button class="btn l" onclick="openSec('portada')">Volver al inicio</button></div></div>`;
+ }
+}
+function selN(id){A.selN=id;A.wrong=null;speak(A.normas.find(n=>n.id===id).text);render()}
+function placeN(z){
+ if(!A.selN){toastMsg('Primero toca una ficha');return}
+ const n=A.normas.find(x=>x.id===A.selN);
+ if(n.ok===z){n.placed=z;A.selN=null;A.wrong=null;speak(`¡Muy bien! ${n.text} está ${z}`)}
+ else{A.wrong={id:n.id,zone:z};speak(`No. ${n.text} está ${n.ok}. Prueba otra vez`);const w=A.wrong;setTimeout(()=>{if(A.wrong===w){A.wrong=null;if(sec==='normas'&&view==='asamblea')render()}},2500)}
+ render();
+}
+function resetN(){A.normas.forEach(n=>n.placed=null);A.selN=null;A.wrong=null;render()}
+function readDate(){speak(`Hoy es ${DIAS[A.dia].toLowerCase()}, ${A.diaMes} de ${MESES[A.mes].toLowerCase()} de ${A.anio}`)}
+function countN(){speak(Array.from({length:A.num},(_,i)=>i+1).join(', ')+`. El número del día es el ${A.num}`)}
+function toggleKid(n){const i=A.casa.indexOf(n);if(i>=0){A.casa.splice(i,1);speak(`${n} está en el colegio`)}else{A.casa.push(n);speak(`${n} está en casa`)}render()}
+
+/* ===================== COMUNICADOR ===================== */
+let sentence=[],fCat='all',fQ='';
+function comunicador(){
+ return `<style>.strip{display:flex;gap:8px;align-items:center;overflow-x:auto;min-height:110px;padding:8px;border:3px dashed var(--line);border-radius:18px;background:#fff;flex:1}
+ .fz{border:5px solid;border-radius:16px;background:#fff;padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:700;text-align:center}
+ .fz .im{width:84px;height:84px}.strip .fz{flex:none;padding:4px 8px}.strip .fz .im{width:52px;height:52px}
+ .cats{display:flex;flex-wrap:wrap;gap:6px}.cb{padding:6px 12px;border-radius:12px;border:3px solid;font-weight:700;background:#fff}.cb.on{color:#fff}
+ .srch{flex:1;min-width:200px;padding:10px 14px;border-radius:14px;border:3px solid var(--line);font-size:17px;background:#fff;color:#1d2433}</style>
+ <div class="row" style="align-items:stretch"><div class="strip" id="strip"></div>
+ <div style="display:flex;flex-wrap:wrap;gap:8px;align-content:center"><button class="btn g" style="font-size:20px;padding:14px 22px" onclick="sayAll()">Decir frase</button><button class="btn y" onclick="sentence.pop();drawStrip()">Borrar</button><button class="btn r" onclick="sentence=[];drawStrip()">Limpiar</button></div></div>
+ <div class="row" style="margin:12px 0;justify-content:flex-start">
+  <button class="fz" style="border-color:var(--brand);flex-direction:row;padding:6px 14px" onclick="quick(['yo','quiero','beber','agua'],'Yo quiero beber agua')"><span style="width:44px;height:44px">${pic('yo')}</span><span style="width:44px;height:44px">${pic('quiero')}</span><span style="width:44px;height:44px">${pic('agua')}</span>“Yo quiero agua”</button>
+  <button class="fz" style="border-color:var(--sus);flex-direction:row;padding:6px 14px" onclick="quick(['yo','quiero','ir','bano'],'Yo quiero ir al baño')"><span style="width:44px;height:44px">${pic('bano')}</span>“Ir al baño”</button>
+  <button class="fz" style="border-color:var(--soc);flex-direction:row;padding:6px 14px" onclick="quick(['ayuda'],'Necesito ayuda')"><span style="width:44px;height:44px">${pic('ayuda')}</span>“Ayuda”</button></div>
+ <div class="row" style="margin-bottom:12px"><div class="cats"><button class="cb ${fCat==='all'?'on':''}" style="border-color:#1d2433;${fCat==='all'?'background:#1d2433':''}" onclick="setCat('all')">Todos</button>${Object.entries(CATS).map(([k,[t,c]])=>`<button class="cb ${fCat===k?'on':''}" style="border-color:${c};${fCat===k?'background:'+c:''}" onclick="setCat('${k}')">${t}</button>`).join('')}</div>
+ <input class="srch" id="srch" placeholder="Buscar pictograma…" value="${esc(fQ)}" oninput="fQ=this.value;drawGrid()"></div>
+ <div class="grid" id="pgrid"></div>`;
+}
+function setCat(c){fCat=c;render()}
+function drawGrid(){
+ const q=fQ.toLowerCase().trim(),list=allPictos().filter(p=>(fCat==='all'||p.cat===fCat)&&p.text.toLowerCase().includes(q));
+ const g=document.getElementById('pgrid');if(!g)return;
+ g.innerHTML=list.length?list.map(p=>`<button class="fz" style="border-color:${CATS[p.cat][1]}" data-say="${esc(p.text)}" onclick="addWord(byId('${p.id}'))"><div class="im">${p.photo?`<img src="${p.photo}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:10px">`:pic(p.img)}</div>${esc(p.text)}${db.audios[p.id]?'<span class="chip">voz grabada</span>':''}</button>`).join(''):'<p>No hay pictogramas con ese nombre.</p>';
+ drawStrip();
+}
+const byId=id=>allPictos().find(p=>p.id===id);
+function addWord(p){if(!p)return;sentence.push(p);drawStrip();speak(p.text,p.id)}
+function drawStrip(){const s=document.getElementById('strip');if(!s)return;
+ s.innerHTML=sentence.length?sentence.map(p=>`<div class="fz" style="border-color:${CATS[p.cat][1]}"><div class="im">${p.photo?`<img src="${p.photo}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:8px">`:pic(p.img)}</div>${esc(p.text)}</div>`).join(''):'<span style="color:var(--soft);padding:0 10px">Toca los pictogramas para hacer tu frase: <b style="color:#b38f00">Yo</b> + <b style="color:var(--ver)">Quiero</b> + <b style="color:var(--sus)">Agua</b></span>';
+ s.scrollLeft=s.scrollWidth}
+function sayAll(){if(!sentence.length){speak('Elige primero un pictograma');return}speak(sentence.map(p=>p.text).join(' '))}
+function quick(ids,text){sentence=ids.map(byId).filter(Boolean);if(view!=='comunicador')go('comunicador');drawStrip();speak(text)}
+
+/* ===================== PANEL CUIDADORA ===================== */
+let newPhoto=null;
+function cuidadora(){
+ const s=cur(),opt=(o,v)=>Object.entries(o).map(([k,t])=>`<option value="${k}" ${k===v?'selected':''}>${t}</option>`).join('');
+ return `<style>.cg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}.cg h3{margin:0 0 10px;font-size:20px}
+ .f{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}.f label{font-size:14px;font-weight:700;color:var(--soft)}
+ .f input,.f select{padding:9px 12px;border:2px solid var(--line);border-radius:12px;font-size:16px;background:#fff;color:#1d2433}
+ .li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.li .av{width:40px;height:40px}.li b{flex:1}
+ .x{padding:4px 10px;border-radius:10px;border:2px solid var(--line);font-weight:700;background:#fff;color:#1d2433;min-height:36px}</style>
+ <h2>Panel de cuidadora</h2>
+ <div class="cg">
+ <div class="panel"><h3>1. Perfiles de alumnos</h3>
+  ${db.students.map(x=>`<div class="li"><div class="av">${avatar(x.color)}</div><b>${esc(x.name)} <small>(${x.age} años · ${CONDS[x.cond]})</small></b><button class="x" onclick="session.sid='${x.id}';applyProfile();render()">${x.id===s.id?'✔ Activo':'Activar'}</button>${db.students.length>1?`<button class="x" onclick="delStudent('${x.id}')">Quitar</button>`:''}</div>`).join('')}
+  <div style="margin-top:12px" class="f"><label>Nuevo alumno: nombre</label><input id="ns-name" placeholder="Nombre"></div>
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><div class="f"><label>Edad (5-18)</label><input id="ns-age" type="number" min="5" max="18" value="7"></div><div class="f"><label>Contraseña (4 números)</label><input id="ns-pin" inputmode="numeric" maxlength="4" placeholder="0000"></div></div>
+  <div class="f"><label>Necesidad</label><select id="ns-cond">${opt(CONDS,'ninguna')}</select></div>
+  <button class="btn" onclick="addStudent()">Crear perfil</button></div>
+
+ <div class="panel"><h3>2. Alumno activo: ${esc(s.name)}</h3>
+  <div class="f"><label>Nombre</label><input id="ed-name" value="${esc(s.name)}"></div>
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><div class="f"><label>Edad</label><input id="ed-age" type="number" min="5" max="18" value="${s.age}"></div><div class="f"><label>Contraseña</label><input id="ed-pin" maxlength="4" inputmode="numeric" value="${esc(s.pin)}"></div></div>
+  <div class="f"><label>Necesidad (ajusta la accesibilidad)</label><select id="ed-cond">${opt(CONDS,s.cond)}</select></div>
+  <button class="btn g" onclick="saveStudent()">Guardar alumno</button>
+  <h3 style="margin-top:16px">Voz</h3>
+  <div class="f"><label>Voz instalada en la tablet</label><select onchange="db.voice=this.value;save()"><option value="">Automática (la más natural)</option>${voices.map(v=>`<option ${v.name===db.voice?'selected':''}>${esc(v.name)}</option>`).join('')}</select></div>
+  <div class="f"><label>Velocidad: <span id="rt">${db.rate.toFixed(2)}</span></label><input type="range" min="0.6" max="1.1" step="0.05" value="${db.rate}" oninput="db.rate=+this.value;document.getElementById('rt').textContent=db.rate.toFixed(2);save()"></div>
+  <div class="row"><button class="btn l" onclick="speak('Yo quiero beber agua')">Probar voz</button><button class="btn l" onclick="db.cgPin=prompt2('cgpin')">Cambiar PIN cuidadora</button></div>
+  <div class="f hidden" id="cgpin-box"><label>Nuevo PIN cuidadora</label><input id="cgpin" maxlength="4" inputmode="numeric"><button class="btn" onclick="setCgPin()">Guardar PIN</button></div></div>
+
+ <div class="panel"><h3>3. Voz grabada (MP3)</h3>
+  <p style="margin-top:0;font-size:15px;color:var(--soft)">Sube un audio grabado con voz humana (o generado en ElevenLabs) para que suene en lugar de la voz sintética.</p>
+  <div class="f"><label>Pictograma</label><select id="au-id">${allPictos().map(p=>`<option value="${p.id}">${esc(p.text)}${db.audios[p.id]?' ✔':''}</option>`).join('')}</select></div>
+  <div class="f"><label>Archivo de audio (mp3)</label><input type="file" accept="audio/*" onchange="upAudio(event)"></div>
+  <div class="row"><button class="btn l" onclick="const i=document.getElementById('au-id').value;const p=byId(i);speak(p.text,i)">Escuchar</button><button class="btn l" onclick="delete db.audios[document.getElementById('au-id').value];save();render()">Quitar audio</button></div></div>
+
+ <div class="panel"><h3>4. Crear pictograma o foto</h3>
+  <div class="f"><label>Palabra</label><input id="np-word" placeholder="Ej.: Abuela, Patio, Cascos"></div>
+  <div class="f"><label>Categoría (color Fitzgerald)</label><select id="np-cat">${Object.entries(CATS).map(([k,[t]])=>`<option value="${k}" ${k==='sustantivos'?'selected':''}>${t}</option>`).join('')}</select></div>
+  <div class="f"><label>Dibujo</label><select id="np-img">${['abuela','patio','cascos','lapiz','almuerzo','musica','tableta','amor','casa'].map(k=>`<option value="${k}">${k}</option>`).join('')}</select></div>
+  <div class="f"><label>O sube una foto real</label><input type="file" accept="image/*" onchange="upPhoto(event)"></div>
+  <button class="btn" onclick="addPicto()">Añadir al comunicador</button>
+  ${db.custom.length?`<div style="margin-top:10px">${db.custom.map(p=>`<div class="li"><b>${esc(p.text)}</b><button class="x" onclick="db.custom=db.custom.filter(c=>c.id!=='${p.id}');save();render()">Quitar</button></div>`).join('')}</div>`:''}</div>
+
+ <div class="panel"><h3>5. Lista de clase</h3>
+  <div class="row"><input id="nk" placeholder="Nombre del alumno/a" style="flex:1;padding:9px 12px;border:2px solid var(--line);border-radius:12px;font-size:16px"><button class="btn" onclick="addKid()">Añadir</button></div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">${db.clase.map(n=>`<button class="x" onclick="db.clase=db.clase.filter(k=>k!=='${esc(n)}');save();render()">${esc(n)} ✕</button>`).join('')}</div></div>
+
+ <div class="panel"><h3>6. Paquetes de pictogramas (WiFi)</h3>
+  ${Object.entries(PACKS).map(([k,p])=>`<div class="li"><div style="width:44px;height:44px">${pic(p.items[0][0])}</div><b>${p.name}<br><small>${p.desc}</small></b>${db.packs[k]?'<span class="chip" style="background:#ecfbef;color:var(--ver)">✔ Instalado</span>':`<button class="btn" onclick="db.packs['${k}']=1;save();render();toastMsg('Paquete ${p.name} instalado')">Descargar</button>`}</div>`).join('')}
+  <button class="btn l" style="margin-top:12px" onclick="resetAll()">Restablecer demo</button></div>
+ </div>`;
+}
+function prompt2(){document.getElementById('cgpin-box').classList.remove('hidden');return db.cgPin}
+function setCgPin(){const v=document.getElementById('cgpin').value;if(!/^\d{4}$/.test(v)){toastMsg('El PIN debe tener 4 números');return}db.cgPin=v;save();toastMsg('PIN de cuidadora cambiado')}
+function addStudent(){
+ const name=document.getElementById('ns-name').value.trim(),age=+document.getElementById('ns-age').value,pin=document.getElementById('ns-pin').value,cond=document.getElementById('ns-cond').value;
+ if(!name){toastMsg('Escribe el nombre');return}if(age<5||age>18){toastMsg('La edad debe estar entre 5 y 18');return}if(!/^\d{4}$/.test(pin)){toastMsg('La contraseña debe tener 4 números');return}
+ const cols=['#5aa9f0','#ff8fc7','#66bb6a','#ffb74d','#ab47bc','#26c6da','#ef5350'];
+ const st={id:'s'+Date.now(),name,age,cond,pin,color:cols[db.students.length%cols.length]};db.students.push(st);db.set[st.id]={...CONDSET[cond],voz:false};save();render();toastMsg(`Perfil de ${name} creado`);
+}
+function saveStudent(){
+ const s=cur(),age=+document.getElementById('ed-age').value,pin=document.getElementById('ed-pin').value,cond=document.getElementById('ed-cond').value;
+ if(age<5||age>18||!/^\d{4}$/.test(pin)){toastMsg('Revisa la edad (5-18) y la contraseña (4 números)');return}
+ if(cond!==s.cond)db.set[s.id]={...CONDSET[cond],voz:false};
+ Object.assign(s,{name:document.getElementById('ed-name').value.trim()||s.name,age,pin,cond});save();applyProfile();render();toastMsg('Alumno guardado');
+}
+function delStudent(id){db.students=db.students.filter(x=>x.id!==id);delete db.set[id];if(session.sid===id)session.sid=db.students[0].id;save();applyProfile();render()}
+function upAudio(e){const f=e.target.files[0];if(!f)return;const id=document.getElementById('au-id').value,r=new FileReader();r.onload=()=>{db.audios[id]=r.result;save();toastMsg('Audio guardado');render()};r.readAsDataURL(f)}
+function upPhoto(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{newPhoto=r.result;toastMsg('Foto cargada')};r.readAsDataURL(f)}
+function addPicto(){const w=document.getElementById('np-word').value.trim();if(!w){toastMsg('Escribe una palabra');return}
+ db.custom.unshift({id:'c'+Date.now(),text:w,cat:document.getElementById('np-cat').value,img:document.getElementById('np-img').value,photo:newPhoto});newPhoto=null;save();render();toastMsg(`“${w}” añadido al comunicador`)}
+function addKid(){const n=document.getElementById('nk').value.trim();if(!n)return;db.clase.push(n);save();render();toastMsg(`${n} añadido a la lista`)}
+function resetAll(){db=JSON.parse(JSON.stringify(DEF));save();session.sid=db.students[0].id;applyProfile();render();toastMsg('Demo restablecida')}
+
+/* reloj y arranque */
+renderLogin();
+</script>
+</body>
+</html>
